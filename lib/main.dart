@@ -94,7 +94,7 @@ class _HomePageState extends State<HomePage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           SizedBox(
-                            height: 250,
+                            height: 220,
                             child: ListView(
                               shrinkWrap: true,
                               children: cart.entries.map((entry) {
@@ -152,12 +152,115 @@ class _HomePageState extends State<HomePage> {
                   onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('ပိတ်မည်'),
                 ),
+                if (cart.isNotEmpty)
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      showOrderForm();
+                    },
+                    child: const Text('Order Now'),
+                  ),
               ],
             );
           },
         );
       },
     );
+  }
+
+  void showOrderForm() {
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    final addressController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('မှာယူရန် အချက်အလက်'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'အမည်',
+                    prefixIcon: Icon(Icons.person),
+                  ),
+                ),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'ဖုန်းနံပါတ်',
+                    prefixIcon: Icon(Icons.phone),
+                  ),
+                ),
+                TextField(
+                  controller: addressController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'ပို့ဆောင်မည့်လိပ်စာ',
+                    prefixIcon: Icon(Icons.location_on),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  'ကျသင့်ငွေ - $totalPrice ကျပ်',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('ပယ်ဖျက်မည်'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (nameController.text.trim().isEmpty ||
+                    phoneController.text.trim().isEmpty ||
+                    addressController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('အချက်အလက်အားလုံး ဖြည့်ပေးပါ။'),
+                    ),
+                  );
+                  return;
+                }
+
+                final orderName = nameController.text.trim();
+
+                Navigator.pop(dialogContext);
+
+                setState(() {
+                  cart.clear();
+                });
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '$orderName ရေ၊ Order တင်ပြီးပါပြီ။',
+                    ),
+                    duration: const Duration(seconds: 4),
+                  ),
+                );
+              },
+              child: const Text('Order တင်မည်'),
+            ),
+          ],
+        );
+      },
+    ).then((_) {
+      nameController.dispose();
+      phoneController.dispose();
+      addressController.dispose();
+    });
   }
 
   @override
