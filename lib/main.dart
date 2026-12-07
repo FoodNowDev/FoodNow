@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 void main() {
@@ -6,19 +7,32 @@ void main() {
 
 class FoodNowApp extends StatelessWidget {
   const FoodNowApp({super.key});
+
   @override
-  Widget build(BuildContext context) => MaterialApp(debugShowCheckedModeBanner: false, title: 'FoodNow', theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true), home: const HomePage());
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'FoodNow',
+      theme: ThemeData(
+        colorSchemeSeed: Colors.green,
+        useMaterial3: true,
+      ),
+      home: const HomePage(),
+    );
+  }
 }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
   String search = '';
-  final List<String> cart = [];
+  final Map<String, int> cart = {};
+
   final List<Map<String, dynamic>> foods = [
     {'name': 'ကြက်ကြော်', 'price': 5000, 'emoji': '🍗'},
     {'name': 'ဒံပေါက်', 'price': 4500, 'emoji': '🍛'},
@@ -29,31 +43,248 @@ class _HomePageState extends State<HomePage> {
     {'name': 'လက်ဖက်ရည်', 'price': 1500, 'emoji': '☕'},
     {'name': 'ဖျော်ရည်', 'price': 2000, 'emoji': '🧃'},
   ];
-  @override
-  Widget build(BuildContext context) {
-    final shownFoods = foods.where((food) => food['name'].toString().contains(search)).toList();
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F8F5),
-      appBar: AppBar(backgroundColor: Colors.green, foregroundColor: Colors.white, title: const Text('FoodNow'), actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: Text('🛒 ${cart.length}')))]),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('စားချင်တာကို ရွေးချယ်ပါ 🍽️', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.green)),
-        const SizedBox(height: 16),
-        TextField(onChanged: (value) => setState(() => search = value), decoration: InputDecoration(hintText: 'အစားအစာ ရှာရန်...', prefixIcon: const Icon(Icons.search), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)))),
-        const SizedBox(height: 20),
-        const Text('အစားအစာများ', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: shownFoods.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 0.85, crossAxisSpacing: 12, mainAxisSpacing: 12), itemBuilder: (context, index) {
-          final food = shownFoods[index];
-          return Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(food['emoji'], style: const TextStyle(fontSize: 42)), const SizedBox(height: 8),
-            Text(food['name'], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), const SizedBox(height: 5),
-            Text('${food['price']} ကျပ်', style: const TextStyle(color: Colors.green)), const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () { setState(() => cart.add(food['name'])); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${food['name']} ထည့်ပြီးပါပြီ'))); }, style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white), child: const Text('ထည့်ရန် +')))
-          ])));
-        }),
-        const SizedBox(height: 20),
-        Text('ခြင်းတောင်းထဲမှာ ${cart.length} မျိုး ရှိပါတယ်', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.green)),
-      ]),
+
+  int get cartCount =>
+      cart.values.fold(0, (sum, quantity) => sum + quantity);
+
+  int get totalPrice {
+    int total = 0;
+    for (final entry in cart.entries) {
+      final food = foods.firstWhere(
+        (item) => item['name'] == entry.key,
+      );
+      total += (food['price'] as int) * entry.value;
+    }
+    return total;
+  }
+
+  void addToCart(String name) {
+    setState(() {
+      cart[name] = (cart[name] ?? 0) + 1;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$name ကို Cart ထဲထည့်ပြီးပါပြီ')),
     );
   }
-}
+
+  void changeQuantity(String name, int amount) {
+    setState(() {
+      final newQuantity = (cart[name] ?? 0) + amount;
+      if (newQuantity <= 0) {
+        cart.remove(name);
+      } else {
+        cart[name] = newQuantity;
+      }
+    });
+  }
+
+  void showCart() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, updateDialog) {
+            return AlertDialog(
+              title: const Text('My Cart 🛒'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: cart.isEmpty
+                    ? const Text('Cart ထဲမှာ အစားအစာ မရှိသေးပါ။')
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 250,
+                            child: ListView(
+                              shrinkWrap: true,
+                              children: cart.entries.map((entry) {
+                                final food = foods.firstWhere(
+                                  (item) => item['name'] == entry.key,
+                                );
+                                final price = food['price'] as int;
+
+                                return ListTile(
+                                  title: Text(entry.key),
+                                  subtitle: Text(
+                                    '${price * entry.value} ကျပ်',
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        onPressed: () {
+                                          changeQuantity(entry.key, -1);
+                                          updateDialog(() {});
+                                        },
+                                        icon: const Icon(
+                                          Icons.remove_circle_outline,
+                                        ),
+                                      ),
+                                      Text('${entry.value}'),
+                                      IconButton(
+                                        onPressed: () {
+                                          changeQuantity(entry.key, 1);
+                                          updateDialog(() {});
+                                        },
+                                        icon: const Icon(
+                                          Icons.add_circle_outline,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                          const Divider(),
+                          Text(
+                            'စုစုပေါင်း - $totalPrice ကျပ်',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('ပိတ်မည်'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredFoods = foods.where((food) {
+      return food['name'].toString().contains(search);
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'FoodNow 🍽️',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.green,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            onPressed: showCart,
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.shopping_cart),
+                if (cartCount > 0)
+                  Positioned(
+                    right: -8,
+                    top: -8,
+                    child: CircleAvatar(
+                      radius: 9,
+                      backgroundColor: Colors.red,
+                      child: Text(
+                        '$cartCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            TextField(
+              onChanged: (value) {
+                setState(() => search = value);
+              },
+              decoration: InputDecoration(
+                hintText: 'အစားအစာ ရှာရန်...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+            const SizedBox(height: 15),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'အစားအစာများ',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: GridView.builder(
+                itemCount: filteredFoods.length,
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  childAspectRatio: 0.75,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                ),
+                itemBuilder: (context, index) {
+                  final food = filteredFoods[index];
+
+                  return Card(
+                    elevation: 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            food['emoji'],
+                            style: const TextStyle(fontSize: 48),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            food['name'],
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text('${food['price']} ကျပ်'),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  addToCart(food['name']),
+                              child: const Text('Add to Cart'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
